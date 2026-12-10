@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>视频选题库</title>
+<style>
+  :root {
+    --bg: #FAF8F5;
+    --surface: #FFFFFF;
+    --ink: #1C1B18;
+    --ink-2: #6E6A61;
+    --ink-3: #A8A39A;
+    --border: #E8E4DD;
+    --accent: #C8401F;
+    --accent-soft: #FBEAE4;
+    --green: #2E7D4F;
+    --green-soft: #E6F2EA;
+    --amber: #9A6B0F;
+    --amber-soft: #F7EFDA;
+    --blue: #2F5F8F;
+    --blue-soft: #E7EEF5;
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 56px 24px 96px; }
+
+  /* ── 页头 ── */
+  header { margin-bottom: 40px; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: .14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    line-height: 1.25;
+  }
+  .sub { color: var(--ink-2); margin-top: 8px; max-width: 560px; }
+
+  /* ── 统计条 ── */
+  .stats {
+    display: flex;
+    gap: 32px;
+    padding: 20px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .stat .n {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .stat .l { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+
+  /* ── 筛选 ── */
+  .filters { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .chip {
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: all .15s ease;
+    min-height: 34px;
+  }
+  .chip:hover { border-color: var(--ink-3); color: var(--ink); }
+  .chip.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  /* ── 选题列表 ── */
+  .topic {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color .15s ease;
+  }
+  .topic:hover { border-color: var(--ink-3); }
+  .topic-head {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 16px;
+    align-items: center;
+    padding: 18px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .num {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ink-3);
+    line-height: 1;
+  }
+  .topic.open .num { color: var(--accent); }
+  .t-title { font-size: 16.5px; font-weight: 700; line-height: 1.4; }
+  .t-desc { color: var(--ink-2); font-size: 13.5px; margin-top: 3px; }
+  .t-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill.done    { background: var(--green-soft); color: var(--green); }
+  .pill.writing { background: var(--amber-soft); color: var(--amber); }
+  .pill.idea    { background: var(--blue-soft);  color: var(--blue); }
+  .pill.shoot   { background: var(--accent-soft); color: var(--accent); }
+  .caret {
+    color: var(--ink-3);
+    font-size: 13px;
+    transition: transform .18s ease;
+  }
+  .topic.open .caret { transform: rotate(90deg); }
+
+  /* ── 展开详情 ── */
+  .detail {
+    display: none;
+    border-top: 1px dashed var(--border);
+    padding: 20px 20px 22px 92px;
+  }
+  .topic.open .detail { display: block; }
+  .d-row { margin-bottom: 14px; }
+  .d-label {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    color: var(--ink-3);
+    margin-bottom: 6px;
+  }
+  .d-row ul { padding-left: 18px; }
+  .d-row li { margin-bottom: 3px; color: var(--ink); }
+  .d-row li span.hi { color: var(--accent); font-weight: 600; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 12px;
+    color: var(--ink-2);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 2px 9px;
+    border-radius: 6px;
+  }
+  .date { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--ink-3);
+    font-size: 12.5px;
+  }
+  footer code {
+    font-family: var(--mono);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 36px 16px 64px; }
+    h1 { font-size: 26px; }
+    .topic-head { grid-template-columns: 34px 1fr; }
+    .t-meta { grid-column: 2; justify-content: flex-start; }
+    .detail { padding-left: 20px; }
+    .stats { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">VIDEO TOPICS</div>
+    <h1>视频选题库</h1>
+    <p class="sub">记录和追踪每一个视频选题：从构思、写脚本到拍摄发布。点击条目展开详情。</p>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="filters" id="filters"></div>
+
+  <main id="list"></main>
+
+  <footer>
+    添加新选题：编辑本文件顶部的 <code>TOPICS</code> 数组，照格式加一条即可。状态可选：构思中 / 脚本完成 / 待拍摄 / 已发布。
+  </footer>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   选题数据 —— 新选题加在这里，数组最前面是最新
+   status 可选: "构思中" | "脚本完成" | "待拍摄" | "已发布"
+   ══════════════════════════════════════════════ */
+const TOPICS = [
+  {
+    title: "测IP的网站",
+    status: "构思中",
+    date: "2026-12-11",
+    desc: "盘点 / 实测常用的 IP 查询网站，顺带讲清公网 IP、代理、隐私泄露这些概念。",
+    items: [
+      "候选方向：盘点 N 个常用测 IP 网站，对比展示信息量（IP、运营商、地理位置、浏览器指纹等）",
+      "可讲知识点：公网 IP vs 内网 IP、为什么查出来的地址不准、挂代理后各网站显示差异",
+      "记忆点设计：同一个网络下，不同网站查到的信息差别能有多大",
+      "注意边界：不展示自己真实的完整公网 IP，演示时注意打码"
+    ],
+    tags: ["网络知识", "工具盘点", "隐私"]
+  },
+  {
+    title: "日常生活中常用的10个软件",
+    status: "构思中",
+    date: "2026-12-11",
+    desc: "「10样东西」的姊妹篇，盘点每天真正高频使用的10个软件。",
+    items: [
+      "延续上一期的规则：不看名气，只看每天的使用频率",
+      "软件类比实物更容易引战和互动——「居然没有 XX？」是天然评论区话题",
+      "可以埋 1-2 个小众但好用的软件，制造「被安利」的收藏点",
+      "待办：先列出自己的候选清单再定最终 10 个"
+    ],
+    tags: ["软件盘点", "效率", "姊妹篇"]
+  },
+  {
+    title: "日常生活中常用的10样东西",
+    status: "脚本完成",
+    date: "2026-12-10",
+    desc: "按使用频率而不是价格，盘点每天真正在用的10件物品。",
+    items: [
+      "清单：MacBook Air、小米手环、降噪耳机、充电宝、<span class='hi'>卷尺</span>、美工刀、插线板、理线带、保温杯、<span class='hi'>指甲刀</span>",
+      "钩子：「这10样东西，少一件我一天都过不顺」",
+      "结构：钩子 → 10件物品各2-3句 → 金句收尾 → 评论区互动 + 下期预告",
+      "记忆点：5号卷尺、10号指甲刀负责反差",
+      "金句：「最贵的不是电脑，是天天用这三个字」",
+      "时长目标：约 3 分钟"
+    ],
+    tags: ["好物盘点", "EDC", "脚本就绪"]
+  }
+];
+
+/* ── 状态 → 样式类 ── */
+const STATUS_CLASS = {
+  "构思中": "idea",
+  "脚本完成": "writing",
+  "待拍摄": "shoot",
+  "已发布": "done"
+};
+const STATUS_ORDER = ["构思中", "脚本完成", "待拍摄", "已发布"];
+
+const listEl = document.getElementById("list");
+const statsEl = document.getElementById("stats");
+const filtersEl = document.getElementById("filters");
+
+/* ── 统计 ── */
+function renderStats() {
+  const counts = { total: TOPICS.length };
+  STATUS_ORDER.forEach(s => counts[s] = TOPICS.filter(t => t.status === s).length);
+  statsEl.innerHTML = `
+    <div class="stat"><div class="n">${counts.total}</div><div class="l">全部选题</div></div>
+    ${STATUS_ORDER.map(s => `<div class="stat"><div class="n">${counts[s]}</div><div class="l">${s}</div></div>`).join("")}
+  `;
+}
+
+/* ── 筛选 ── */
+let currentFilter = "全部";
+function renderFilters() {
+  const opts = ["全部", ...STATUS_ORDER];
+  filtersEl.innerHTML = opts.map(o =>
+    `<button class="chip ${o === currentFilter ? "active" : ""}" data-f="${o}">${o}</button>`
+  ).join("");
+  filtersEl.querySelectorAll(".chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentFilter = btn.dataset.f;
+      renderFilters();
+      renderList();
+    });
+  });
+}
+
+/* ── 列表 ── */
+function renderList() {
+  const data = currentFilter === "全部" ? TOPICS : TOPICS.filter(t => t.status === currentFilter);
+  if (!data.length) {
+    listEl.innerHTML = `<p style="color:var(--ink-3);padding:32px 0;text-align:center;">这个状态下还没有选题</p>`;
+    return;
+  }
+  listEl.innerHTML = data.map((t, i) => `
+    <article class="topic" data-i="${i}">
+      <div class="topic-head">
+        <div class="num">${String(TOPICS.length - TOPICS.indexOf(t)).padStart(2, "0")}</div>
+        <div>
+          <div class="t-title">${t.title}</div>
+          <div class="t-desc">${t.desc}</div>
+        </div>
+        <div class="t-meta">
+          <span class="date">${t.date}</span>
+          <span class="pill ${STATUS_CLASS[t.status] || "idea"}">${t.status}</span>
+          <span class="caret">▶</span>
+        </div>
+      </div>
+      <div class="detail">
+        <div class="d-row">
+          <div class="d-label">要点</div>
+          <ul>${t.items.map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>
+        <div class="d-row">
+          <div class="d-label">标签</div>
+          <div class="tags">${t.tags.map(x => `<span class="tag">${x}</span>`).join("")}</div>
+        </div>
+      </div>
+    </article>
+  `).join("");
+  listEl.querySelectorAll(".topic-head").forEach(head => {
+    head.addEventListener("click", () => head.parentElement.classList.toggle("open"));
+  });
+}
+
+renderStats();
+renderFilters();
+renderList();
+</script>
+</body>
+</html>
